@@ -61,7 +61,7 @@
       <mat-label>TrainingPeaks Auth Cookie</mat-label>
       <input matInput placeholder="Production_tpAuth=very_long_string" formControlName="training-peaks.auth-cookie">
       @if (formGroup.controls['training-peaks.auth-cookie'].errors?.['pattern']) {
-        <mat-error>Must be in format Production_tpAuth=[a-zA-Z0-9-_]*</mat-error>
+        <mat-error>Must be in format Production_tpAuth=your_cookie_value</mat-error>
       }
     </mat-form-field>
   </div>
@@ -114,8 +114,9 @@
     <button
       mat-raised-button
       color="primary"
-      type="submit"
-      [disabled]="formGroup.invalid || inProgress"
+      type="button"
+      [disabled]="inProgress"
+      (click)="onSubmit()"
     >
       Confirm
     </button>

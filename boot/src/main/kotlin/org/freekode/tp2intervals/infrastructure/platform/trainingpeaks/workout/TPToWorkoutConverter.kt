@@ -2,6 +2,7 @@ package org.freekode.tp2intervals.infrastructure.platform.trainingpeaks.workout
 
 import org.freekode.tp2intervals.domain.ExternalData
 import org.freekode.tp2intervals.domain.workout.Attachment
+import org.freekode.tp2intervals.domain.workout.CompletedWorkoutInfo
 import org.freekode.tp2intervals.domain.workout.Workout
 import org.freekode.tp2intervals.domain.workout.WorkoutDetails
 import org.freekode.tp2intervals.infrastructure.platform.trainingpeaks.library.TPWorkoutLibraryItemDTO
@@ -15,8 +16,35 @@ import java.time.LocalDate
 class TPToWorkoutConverter {
     private val log = LoggerFactory.getLogger(this.javaClass)
 
+    fun toWorkout(
+        tpWorkout: TPWorkoutCalendarResponseDTO,
+        attachments: List<Attachment> = listOf(),
+        attachmentFileNames: List<String> = emptyList(),
+    ): Workout {
+        val completedInfo = toCompletedWorkoutInfo(tpWorkout, attachmentFileNames, attachments)
+        return toWorkout(tpWorkout, tpWorkout.workoutDay.toLocalDate(), attachments, completedInfo)
+    }
+
+    private fun toCompletedWorkoutInfo(
+        tpWorkout: TPWorkoutCalendarResponseDTO,
+        attachmentFileNames: List<String>,
+        attachments: List<Attachment>,
+    ): CompletedWorkoutInfo {
+        val filenames = attachmentFileNames.ifEmpty { attachments.map { it.name } }
+        val comments = tpWorkout.workoutComments?.mapNotNull { it.text ?: it.comment }.orEmpty()
+        val allComments = (comments + listOfNotNull(tpWorkout.newComment)).filter { it.isNotBlank() }
+        return CompletedWorkoutInfo(
+            completedId = tpWorkout.completed,
+            postActivityComments = allComments,
+            attachmentFileNames = filenames,
+            complianceDurationPercent = tpWorkout.complianceDurationPercent,
+            complianceDistancePercent = tpWorkout.complianceDistancePercent,
+            complianceTssPercent = tpWorkout.complianceTssPercent,
+        )
+    }
+
     fun toWorkout(tpWorkout: TPWorkoutCalendarResponseDTO, attachments: List<Attachment> = listOf()): Workout {
-        return toWorkout(tpWorkout, tpWorkout.workoutDay.toLocalDate(), attachments)
+        return toWorkout(tpWorkout, attachments, emptyList())
     }
 
     fun toWorkout(tpWorkout: TPWorkoutLibraryItemDTO, attachments: List<Attachment> = listOf()): Workout {
@@ -32,7 +60,12 @@ class TPToWorkoutConverter {
         )
     }
 
-    private fun toWorkout(tpWorkout: TPBaseWorkoutResponseDTO, workoutDate: LocalDate, attachments: List<Attachment>): Workout {
+    private fun toWorkout(
+        tpWorkout: TPBaseWorkoutResponseDTO,
+        workoutDate: LocalDate,
+        attachments: List<Attachment>,
+        completedWorkoutInfo: CompletedWorkoutInfo? = null,
+    ): Workout {
         val workoutsStructure = toWorkoutStructure(tpWorkout)
 
         var description = tpWorkout.description.orEmpty()
@@ -50,6 +83,7 @@ class TPToWorkoutConverter {
             ),
             workoutDate,
             workoutsStructure,
+            completedWorkoutInfo,
         )
     }
 

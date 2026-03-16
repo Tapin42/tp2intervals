@@ -39,15 +39,15 @@ import {MatTooltipModule} from "@angular/material/tooltip";
 })
 export class ConfigurationComponent implements OnInit {
   formGroup: FormGroup = this.formBuilder.group({
-    'intervals.api-key': [null, Validators.required],
-    'intervals.athlete-id': [null, Validators.required],
-    'intervals.power-range': [null, [Validators.required, Validators.min(0), Validators.max(100)]],
-    'intervals.hr-range': [null, [Validators.required, Validators.min(0), Validators.max(100)]],
-    'intervals.pace-range': [null, [Validators.required, Validators.min(0), Validators.max(100)]],
-    'training-peaks.auth-cookie': [null, [Validators.pattern('^Production_tpAuth=[a-zA-Z0-9-_]*$')]],
-    'trainer-road.auth-cookie': [null, [Validators.pattern('^SharedTrainerRoadAuth=.*$')]],
-    'trainer-road.remove-html-tags': [null, Validators.required],
-    'general.debug-mode': [null, Validators.required],
+    'intervals.api-key': [null],
+    'intervals.athlete-id': [null],
+    'intervals.power-range': [null],
+    'intervals.hr-range': [null],
+    'intervals.pace-range': [null],
+    'training-peaks.auth-cookie': [null],
+    'trainer-road.auth-cookie': [null],
+    'trainer-road.remove-html-tags': [false],
+    'general.debug-mode': [false],
   });
 
   inProgress = false;
@@ -62,11 +62,14 @@ export class ConfigurationComponent implements OnInit {
 
   ngOnInit(): void {
     this.inProgress = true
-    this.configClient.getConfig().subscribe(config => {
-      this.formGroup.patchValue(config.config);
-      this.inProgress = false
-      this.listenTrainingPeaksCookie()
-      this.listenTrainerRoadCookie()
+    this.configClient.getConfig().pipe(
+      finalize(() => this.inProgress = false)
+    ).subscribe({
+      next: (config) => {
+        this.formGroup.patchValue(config?.config || {});
+        this.listenTrainingPeaksCookie()
+        this.listenTrainerRoadCookie()
+      }
     });
   }
 
@@ -77,9 +80,14 @@ export class ConfigurationComponent implements OnInit {
     console.log(newConfiguration)
     this.configClient.updateConfig(newConfiguration).pipe(
       finalize(() => this.inProgress = false)
-    ).subscribe(() => {
-      this.notificationService.success('Configuration successfully saved')
-      this.router.navigate(['/home']);
+    ).subscribe({
+      next: () => {
+        this.notificationService.success('Configuration successfully saved')
+        this.router.navigate(['/home']);
+      },
+      error: (err) => {
+        this.notificationService.error(err?.error?.message || err?.message || 'Failed to save configuration')
+      }
     });
   }
 

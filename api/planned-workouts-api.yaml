@@ -1,0 +1,219 @@
+openapi: 3.0.3
+info:
+  title: Planned Workouts API
+  description: |
+    Read-only API for planned workouts from TrainingPeaks (and optionally other platforms).
+    Designed for consumption by AI assistants (e.g. Claude via MCP) to read workout
+    descriptions and structured workout data.
+  version: 0.1.0
+
+paths:
+  /api/planned-workouts:
+    get:
+      summary: List planned workouts
+      description: Returns planned workouts for the given date range from the configured platform.
+      operationId: getPlannedWorkouts
+      parameters:
+        - name: startDate
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+          description: Start of date range (YYYY-MM-DD)
+        - name: endDate
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+          description: End of date range (YYYY-MM-DD)
+        - name: platform
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [TRAINING_PEAKS, TRAINER_ROAD]
+            default: TRAINING_PEAKS
+          description: Source platform for workouts
+      responses:
+        '200':
+          description: List of planned workouts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PlannedWorkout'
+        '400':
+          description: Invalid request (e.g. invalid date range)
+        '401':
+          description: Platform not configured or authentication failed
+
+components:
+  schemas:
+    PlannedWorkout:
+      type: object
+      required:
+        - name
+        - date
+      properties:
+        name:
+          type: string
+          description: Workout title/name
+        date:
+          type: string
+          format: date
+          description: Scheduled date (YYYY-MM-DD)
+        description:
+          type: string
+          nullable: true
+          description: Workout description and coach comments (combined)
+        type:
+          type: string
+          enum: [BIKE, MTB, VIRTUAL_BIKE, RUN, SWIM, WALK, WEIGHT, NOTE, UNKNOWN]
+          description: Training type
+        durationMinutes:
+          type: number
+          nullable: true
+          description: Planned duration in minutes
+        tssPlanned:
+          type: integer
+          nullable: true
+          description: Training Stress Score (if available)
+        structure:
+          $ref: '#/components/schemas/WorkoutStructure'
+        externalData:
+          $ref: '#/components/schemas/ExternalData'
+        completedWorkout:
+          $ref: '#/components/schemas/CompletedWorkout'
+
+    CompletedWorkout:
+      type: object
+      description: |
+        Metadata for completed workouts (TrainingPeaks). Populated when the workout has been done
+        and the source platform provides completion data.
+      properties:
+        completedId:
+          type: string
+          nullable: true
+          description: ID of the completed workout/activity when paired (e.g. TrainingPeaks)
+        postActivityComments:
+          type: array
+          items:
+            type: string
+          description: Post-activity comments from athlete or coach
+        attachmentFileNames:
+          type: array
+          items:
+            type: string
+          description: Attached file names (e.g. FIT, GPX) - filenames only
+        complianceDurationPercent:
+          type: number
+          nullable: true
+          description: |
+            Compliance duration achieved vs planned (0-100+). TP green ~80-120%, yellow 50-79% or 121-150%,
+            orange/red outside that range.
+        complianceDistancePercent:
+          type: number
+          nullable: true
+          description: Compliance distance achieved vs planned (0-100+)
+        complianceTssPercent:
+          type: number
+          nullable: true
+          description: Compliance TSS achieved vs planned (0-100+)
+
+    WorkoutStructure:
+      type: object
+      description: Structured workout with steps and targets
+      properties:
+        targetUnit:
+          type: string
+          enum: [FTP_PERCENTAGE, LTHR_PERCENTAGE, PACE_PERCENTAGE]
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkoutStep'
+
+    WorkoutStep:
+      type: object
+      description: |
+        Single step or repetition block.
+        - Single step: name, length, target (and optionally cadence)
+        - Repetition block: repetitions and steps (array of single-step objects)
+      properties:
+        type:
+          type: string
+          enum: [single, multi]
+        name:
+          type: string
+          nullable: true
+        length:
+          $ref: '#/components/schemas/StepLength'
+          nullable: true
+        target:
+          $ref: '#/components/schemas/StepTarget'
+          nullable: true
+        cadence:
+          $ref: '#/components/schemas/StepTarget'
+          nullable: true
+        repetitions:
+          type: integer
+          nullable: true
+          minimum: 1
+          description: For repetition blocks only
+        steps:
+          type: array
+          nullable: true
+          items:
+            $ref: '#/components/schemas/SingleStep'
+          description: Nested steps for repetition blocks only
+    SingleStep:
+      type: object
+      description: A single workout step (no repetitions)
+      properties:
+        name:
+          type: string
+          nullable: true
+        length:
+          $ref: '#/components/schemas/StepLength'
+        target:
+          $ref: '#/components/schemas/StepTarget'
+        cadence:
+          $ref: '#/components/schemas/StepTarget'
+          nullable: true
+
+    StepLength:
+      type: object
+      required: [value, unit]
+      properties:
+        value:
+          type: integer
+          minimum: 0
+        unit:
+          type: string
+          enum: [SECONDS, METERS]
+
+    StepTarget:
+      type: object
+      required: [start, end]
+      description: Intensity target range (e.g. % FTP, % LTHR)
+      properties:
+        start:
+          type: integer
+        end:
+          type: integer
+
+    ExternalData:
+      type: object
+      description: Platform-specific identifiers
+      properties:
+        trainingPeaksId:
+          type: string
+          nullable: true
+        intervalsId:
+          type: string
+          nullable: true
+        trainerRoadId:
+          type: string
+          nullable: true

@@ -16,6 +16,7 @@ All files are available for download on [Release page](https://github.com/freeko
 <img src="https://github.com/freekode/tp2intervals/blob/main/docs/tp.png?raw=true" width="25%"><img src="https://github.com/freekode/tp2intervals/blob/main/docs/tr.png?raw=true" width="25%">
 
 * [List of features](#list-of-features)
+* [MCP Server (Claude/Cursor)](#mcp-server-claudecursor)
 * [Configuration](#configuration)
     + [Intervals.icu](#intervalsicu)
     + [TrainingPeaks](#trainingpeaks)
@@ -63,6 +64,10 @@ Coach account
 Automatically schedule workouts for today, by checking your calendar every 20 minutes.
 To clear up scheduled jobs just restart the application.
 
+
+## MCP Server (Claude/Cursor)
+
+An MCP server in `mcp-server/` lets Claude AI (via Cursor or Claude Desktop) read your planned workouts. See [mcp-server/README.md](mcp-server/README.md) for setup.
 
 ## Configuration
 Before using the application you need to configure access to platforms.
@@ -145,6 +150,13 @@ Visible time difference with [worldtimebuddy](https://www.worldtimebuddy.com/?pl
 
 ## Troubleshooting
 To identify the problems with any platform, logs from the users helps very much.
+
+#### 401 Unauthorized / Access denied after updating TrainingPeaks cookie
+After you save a new cookie, the app may still use the **old access token** from cache (up to 50 minutes). The platform status (`/api/configuration/TRAINING_PEAKS`) can show `isValid: true` because validation uses the new cookie directly, but the workouts API uses a cached token.
+
+**Fix:** Restart tp2intervals after updating the cookie. (As of the latest fix, saving config again also clears the token cache.)
+
+**Verify your config:** Run `./scripts/check-tp-config.sh` to confirm the cookie was saved and test the planned-workouts API.
 
 Gather logs from [guide below](#how-to-get-logs). And in case of TrainerRoad platform try to [record HAR file](#how-to-record-har-file). Send the files directly to me.
 

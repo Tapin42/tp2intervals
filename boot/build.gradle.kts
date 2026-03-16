@@ -62,8 +62,57 @@ tasks.withType<KotlinCompile> {
 
 tasks.withType<Test> {
     useJUnitPlatform()
+    // Exclude integration tests that require real API credentials (TrainingPeaks, TrainerRoad).
+    // These pass in CI with secrets; run with -PincludeIntegrationTests to enable locally.
+    if (!project.hasProperty("includeIntegrationTests")) {
+        filter {
+            excludeTestsMatching("*TrainingPeaksWorkoutServiceIT")
+            excludeTestsMatching("*TrainerRoadWorkoutServiceIT")
+        }
+    }
 }
 
 tasks.bootJar {
     archiveFileName.set("${project.name}.jar")
+}
+
+// Spec-driven API: generate Kotlin models from OpenAPI spec (api/ is at repo root, sibling to boot/)
+val openApiSpec = rootProject.rootDir.parentFile.resolve("api/planned-workouts-api.yaml")
+val generatedApiDir = layout.buildDirectory.dir("generated/openapi").get()
+
+openApiGenerate {
+    generatorName.set("kotlin")
+    inputSpec.set(openApiSpec.absolutePath)
+    outputDir.set(generatedApiDir.asFile.absolutePath)
+    apiPackage.set("org.freekode.tp2intervals.api.generated.api")
+    modelPackage.set("org.freekode.tp2intervals.api.generated.model")
+    invokerPackage.set("org.freekode.tp2intervals.api.generated.invoker")
+    globalProperties.set(
+        mapOf(
+            "apis" to "",
+            "models" to "",
+            "modelDocs" to "false",
+            "modelTests" to "false",
+        )
+    )
+    additionalProperties.set(
+        mapOf(
+            "serializationLibrary" to "jackson",
+            "useBeanValidation" to "false",
+        )
+    )
+}
+
+// Add generated sources to compilation (models only; exclude API client which has OkHttp deps we don't need)
+sourceSets {
+    main {
+        java {
+            srcDir("$buildDir/generated/openapi/src/main/kotlin")
+            exclude("**/api/generated/api/**")
+        }
+    }
+}
+
+tasks.compileKotlin {
+    dependsOn(tasks.openApiGenerate)
 }

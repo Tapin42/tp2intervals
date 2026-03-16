@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "tp2intervals": {
+      "command": "./mcp-server/run.sh",
+      "args": [],
+      "env": {
+        "TP2INTERVALS_URL": "http://localhost:8080"
+      }
+    }
+  }
+}

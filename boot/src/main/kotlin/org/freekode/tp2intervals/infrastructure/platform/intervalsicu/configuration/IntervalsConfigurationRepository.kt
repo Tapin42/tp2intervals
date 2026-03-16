@@ -25,6 +25,10 @@ class IntervalsConfigurationRepository(
 
     @CatchFeignException(platform = Platform.INTERVALS)
     override fun updateConfig(request: UpdateConfigurationRequest) {
+        val updatedConfig = request.getByPrefix(platform().key)
+        if (updatedConfig.isEmpty() || updatedConfig.values.all { it.isNullOrBlank() }) {
+            return
+        }
         cacheManager.getCache("platformInfoCache")!!.evict(platform().key)
         val newConfig = getConfigToUpdate(request)
         validateConfiguration(newConfig)

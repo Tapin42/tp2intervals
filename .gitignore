@@ -1,6 +1,7 @@
 tp2intervals.sqlite
 *.log*
 node_modules
+mcp-server/dist
 
 .idea
 .vscode

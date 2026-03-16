@@ -26,4 +26,15 @@ class TPAttachmentService(
                 Attachment(it.fileName, attachment)
             }
     }
+
+    /** Returns attachment filenames only (no download). Used for completed-workout metadata. */
+    fun getAttachmentFileNames(userId: String, workoutId: String): List<String> {
+        return try {
+            val workoutDetails = trainingPeaksApiClient.getWorkoutDetails(userId, workoutId)
+            workoutDetails.attachmentFileInfos.map { it.fileName }
+        } catch (e: Exception) {
+            log.warn("Could not fetch workout details for $workoutId: ${e.message}")
+            emptyList()
+        }
+    }
 }

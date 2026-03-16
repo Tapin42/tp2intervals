@@ -24,11 +24,11 @@ class TrainerRoadConfigurationRepository(
 
     @CatchFeignException(platform = Platform.TRAINER_ROAD)
     override fun updateConfig(request: UpdateConfigurationRequest) {
-        cacheManager.getCache("platformInfoCache")!!.evict(platform().key)
         val updatedConfig = request.getByPrefix(platform().key)
-        if (updatedConfig.isEmpty()) {
+        if (updatedConfig.isEmpty() || updatedConfig.values.all { it.isNullOrBlank() }) {
             return
         }
+        cacheManager.getCache("platformInfoCache")!!.evict(platform().key)
         val currentConfig =
             appConfigurationRepository.getConfigurationByPrefix(platform().key)
         val newConfig = currentConfig.configMap + updatedConfig

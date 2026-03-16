@@ -93,6 +93,22 @@ class TrainingPeaksWorkoutRepository(
         return workouts + notes
     }
 
+    override fun getWorkoutsFromCalendarWithCompletedInfo(startDate: LocalDate, endDate: LocalDate): List<Workout> {
+        val userId = trainingPeaksUserRepository.getUser().userId
+        val tpWorkouts = trainingPeaksApiClient.getWorkouts(userId, startDate.toString(), endDate.toString())
+
+        val noteEndDate = getNoteEndDateForFilter(startDate, endDate)
+        val tpNotes = trainingPeaksApiClient.getNotes(userId, startDate.toString(), noteEndDate.toString())
+        val workouts = tpWorkouts.map {
+            val attachments = tpAttachmentService.getAttachments(userId, it.id)
+            val attachmentFileNames = tpAttachmentService.getAttachmentFileNames(userId, it.id)
+            tpToWorkoutConverter.toWorkout(it, attachments, attachmentFileNames)
+        }
+
+        val notes = tpNotes.map { tpToWorkoutConverter.toWorkout(it) }
+        return workouts + notes
+    }
+
     override fun findWorkoutsFromLibraryByName(name: String): List<WorkoutDetails> {
         return tpWorkoutLibraryRepository.getAllWorkouts()
             .map { it.details }

@@ -3,6 +3,7 @@ package org.freekode.tp2intervals.app.workout
 import org.freekode.tp2intervals.domain.ExternalData
 import org.freekode.tp2intervals.domain.Platform
 import org.freekode.tp2intervals.domain.librarycontainer.LibraryContainerRepository
+import org.freekode.tp2intervals.domain.workout.Workout
 import org.freekode.tp2intervals.domain.workout.WorkoutDetails
 import org.freekode.tp2intervals.domain.workout.WorkoutRepository
 import org.freekode.tp2intervals.rest.workout.DeleteWorkoutRequestDTO
@@ -82,5 +83,12 @@ class WorkoutService(
         log.info("Received request to delete workouts from calendar: $request")
         val workoutRepository = workoutRepositoryMap[request.platform]!!
         workoutRepository.deleteWorkoutsFromCalendar(request.startDate, request.endDate)
+    }
+
+    fun getPlannedWorkouts(platform: Platform, startDate: LocalDate, endDate: LocalDate): List<Workout> {
+        log.info("Received request for planned workouts: platform=$platform, startDate=$startDate, endDate=$endDate")
+        val workoutRepository = workoutRepositoryMap[platform]
+            ?: throw IllegalArgumentException("Platform $platform does not support planned workouts")
+        return workoutRepository.getWorkoutsFromCalendarWithCompletedInfo(startDate, endDate)
     }
 }

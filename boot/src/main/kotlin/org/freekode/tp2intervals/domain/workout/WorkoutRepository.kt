@@ -10,6 +10,13 @@ interface WorkoutRepository {
 
     fun getWorkoutsFromCalendar(startDate: LocalDate, endDate: LocalDate): List<Workout>
 
+    /**
+     * Returns workouts with completed-workout metadata (attachments, comments, compliance) when available.
+     * Default implementation returns getWorkoutsFromCalendar; TrainingPeaks overrides to enrich with TP-specific data.
+     */
+    fun getWorkoutsFromCalendarWithCompletedInfo(startDate: LocalDate, endDate: LocalDate): List<Workout> =
+        getWorkoutsFromCalendar(startDate, endDate)
+
     fun getWorkoutsFromLibrary(libraryContainer: LibraryContainer): List<Workout>
 
     fun getWorkoutFromLibrary(externalData: ExternalData): Workout

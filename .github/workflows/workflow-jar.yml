@@ -50,7 +50,7 @@ jobs:
           APP_DEFAULT_CONFIG_TRAINER_ROAD_REMOVE_HTML_TAGS: true
         run: |
           cd ./boot
-          ./gradlew build
+          ./gradlew build -PincludeIntegrationTests
 
       - name: Cypress tests
         run: |

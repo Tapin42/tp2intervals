@@ -10,6 +10,7 @@ data class Workout(
     val details: WorkoutDetails,
     val date: LocalDate?,
     val structure: WorkoutStructure?,
+    val completedWorkoutInfo: CompletedWorkoutInfo? = null,
 ) : Serializable {
     companion object {
         fun note(date: LocalDate, name: String, description: String?, externalData: ExternalData): Workout {
@@ -18,7 +19,11 @@ data class Workout(
     }
 
     fun withDate(date: LocalDate): Workout {
-        return Workout(details, date, structure)
+        return Workout(details, date, structure, completedWorkoutInfo)
+    }
+
+    fun withCompletedWorkoutInfo(info: CompletedWorkoutInfo): Workout {
+        return Workout(details, date, structure, info)
     }
 
     override fun equals(other: Any?): Boolean {
